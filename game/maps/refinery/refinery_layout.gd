@@ -20,6 +20,10 @@ const RACK_PIPE_Y := 5.48
 const RACK_PIPE_RADIUS := 0.23
 const RACK_PIPE_OFFSETS := [-0.52, 0.15, 0.66]
 const RACK_EAST_X := 12.05
+const WELDING_BAY := Vector3(-27.0, 0, 12.4)
+const GENERATOR_BAY := Vector3(-27.0, 0, -12.4)
+const DECK_MARKING := Vector3(0, DECK + 0.012, 5.7)
+const SERVICE_SWITCH := Vector3(-28.36, 1.52, 12.4)
 const BAKE_BOUNDS := AABB(Vector3(-HALF, -2, -HALF), Vector3(WIDTH, 13, WIDTH))
 const QUADS := 160
 const CHUNK := 40
@@ -31,6 +35,8 @@ const PROP_SCENES := {
 	"tools": STATION_ART + "metal_tool_chest/metal_tool_chest_2k.gltf",
 	"crate": VILLAGE_ART + "wooden_crate_01.glb",
 	"jack": "res://assets/arena_props/workshop/pallet_jack.glb",
+	"welding_cart": ART + "portable_welding_cart.glb",
+	"generator": ART + "portable_generator.glb",
 }
 const SPAWN_LANES := [-15.0, -12.0, -9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0]
 
@@ -88,6 +94,11 @@ func build() -> Array[Transform3D]:
 		_detail()
 		_flush_boxes()
 	_root.set_meta(&"minimap_outline", _outline)
+	_root.set_meta(&"minimap_landmarks", [
+		{&"at": WELDING_BAY, &"label": "Сварка"},
+		{&"at": GENERATOR_BAY, &"label": "Генератор"},
+		{&"at": DECK_MARKING, &"label": "Эстакада"},
+	])
 	for x: float in SPAWN_LANES:
 		for side in [1.0, -1.0]:
 			_map._initial_spawns.append(Vector3(x, 0.18, side * 31.5))
@@ -411,8 +422,11 @@ func _equipment() -> void:
 		if _visuals:
 			_fence(Vector3(-25, 1.42, side * 38.6), Vector3(-9, 1.42, side * 38.6))
 			_fence(Vector3(-2.9, 1.42, side * 38.6), Vector3(13.1, 1.42, side * 38.6))
-			_sign(Vector3(-18.35, 3.57, side * 10.4), "0%d   ЦЕХ" % (1 if side > 0 else 2), PI * 0.5)
+			var bay_name := "01  СВАРКА" if side > 0 else "02  ГЕНЕРАТОР"
+			_sign(Vector3(-18.35, 3.57, side * 10.4), bay_name, PI * 0.5)
 			_sign(Vector3(9.0, 2.1, side * 38.3), "ТЕХНИЧЕСКАЯ ЗОНА", PI if side > 0 else 0.0)
+	_prop("welding_cart", WELDING_BAY, Vector3(0.82, 1.53, 0.72), PI * 0.5, false)
+	_prop("generator", GENERATOR_BAY, Vector3(0.95, 0.78, 0.64), PI * 0.5, false)
 	_tank(Vector3(-26.0, 0, 3.9), 1.23, 4.5, _teal)
 	_tank(Vector3(-25.4, 0, -3.7), 1.05, 3.7, _rust)
 	_prop("crate", Vector3(-12.2, 0, 3.5), Vector3(1.03, 0.81, 0.88), -0.15)
@@ -466,10 +480,14 @@ func _cargo_stack(at: Vector3, side: float) -> void:
 	_pipe(barrel + Vector3.UP * 0.51, barrel + Vector3.UP * 0.58, 0.32, _white)
 
 
-func _prop(kind: String, feet: Vector3, size: Vector3, yaw: float) -> void:
+func _prop(kind: String, feet: Vector3, size: Vector3, yaw: float, detailed_shot := true) -> void:
 	var center := feet + Vector3.UP * size.y * 0.5
 	var surface := "wood" if kind == "crate" else "metal"
 	var body := _block(center, size, null, yaw, true, surface, false)
+	if not detailed_shot:
+		body.name = kind
+		if not _visuals:
+			return
 	if not _prop_scenes.has(kind):
 		_prop_scenes[kind] = load(PROP_SCENES[kind]) as PackedScene
 	var model := _prop_scenes[kind].instantiate() as Node3D
@@ -487,6 +505,8 @@ func _prop(kind: String, feet: Vector3, size: Vector3, yaw: float) -> void:
 	var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(size / bounds.size)
 	model.transform = body.transform.affine_inverse() * Transform3D(basis, center - basis * bounds.get_center())
 	body.add_child(model)
+	if not detailed_shot:
+		return
 	var shot := SHOT_COLLISION.use_model(body, model)
 	if kind == "crate" or kind == "cabinet" or kind == "tools":
 		var resistance := 0.32 if kind == "crate" else 0.46
@@ -547,6 +567,10 @@ func _pipe_racks() -> void:
 
 
 func _detail() -> void:
+	_box(SERVICE_SWITCH, Vector3(0.12, 0.38, 0.48), _frame)
+	_box(SERVICE_SWITCH + Vector3(0.068, 0.12, 0), Vector3(0.018, 0.052, 0.37), _amber)
+	_box(SERVICE_SWITCH + Vector3(0.065, -0.07, 0.12), Vector3(0.030, 0.10, 0.13), _rust)
+	_service_sparks()
 	for z in [-28, -25, -21, -15, -10, -5, 5, 10, 15, 21, 25, 28]:
 		_box(Vector3(-15.4, 0.025, z), Vector3(0.12, 0.03, 1.5), _amber)
 	for side in [-1.0, 1.0]:
@@ -564,8 +588,54 @@ func _detail() -> void:
 			_box(Vector3(x, 6.57, z), Vector3(1.30, 0.10, 0.22), _frame)
 			_box(Vector3(x, 6.46, z - signf(z) * 0.16), Vector3(0.84, 0.20, 0.24), _white)
 	MARKING.paint(_root, "01 / ПОГРУЗКА", Vector3(-18, 0.015, 18), Color("#f2c75f"), 0.0, 3.9)
-	MARKING.paint(_root, "02 / ЭСТАКАДА", Vector3(0, DECK + 0.012, 5.7), Color("#eec66d"), 0.0, 3.9)
+	MARKING.paint(_root, "02 / ЭСТАКАДА", DECK_MARKING, Color("#eec66d"), 0.0, 3.9)
 	MARKING.paint(_root, "03 / СКЛОН", Vector3(24, DECK + 0.018, 4.6), Color("#eddda2"), 0.0, 3.9)
+	for side in [-1.0, 1.0]:
+		var title := "К СВАРКЕ" if side > 0 else "К ГЕНЕРАТОРУ"
+		MARKING.paint(_root, title, Vector3(-16.1, 0.018, side * 10.4), Color("#f2c75f"),
+			PI * 0.5, 2.95)
+
+
+func _service_sparks() -> void:
+	var spark := StandardMaterial3D.new()
+	spark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	spark.vertex_color_use_as_albedo = true
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.012, 0.045, 0.012)
+	mesh.material = spark
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.42, 1.0])
+	fade.colors = PackedColorArray([
+		Color(1.0, 0.82, 0.45, 0.94), Color(1.0, 0.47, 0.12, 0.68), Color(0.48, 0.12, 0.02, 0.0)
+	])
+	var particles := CPUParticles3D.new()
+	particles.name = "ServiceSparks"
+	particles.position = SERVICE_SWITCH + Vector3(0.087, -0.07, 0.12)
+	particles.mesh = mesh
+	particles.amount = 7
+	particles.lifetime = 0.30
+	particles.one_shot = true
+	particles.emitting = false
+	particles.explosiveness = 0.93
+	particles.direction = Vector3(0.72, 0.53, 0.20).normalized()
+	particles.spread = 32.0
+	particles.gravity = Vector3(0, -9.0, 0)
+	particles.initial_velocity_min = 0.65
+	particles.initial_velocity_max = 1.45
+	particles.particle_flag_align_y = true
+	particles.color_ramp = fade
+	_root.add_child(particles)
+	var interval := Timer.new()
+	interval.wait_time = 3.8
+	interval.autostart = true
+	interval.timeout.connect(func() -> void:
+		var camera := particles.get_viewport().get_camera_3d()
+		if GameSettings.effects_detail > 0 and is_instance_valid(camera) \
+				and camera.global_position.distance_squared_to(particles.global_position) < 22.0 * 22.0:
+			particles.restart()
+	)
+	particles.add_child(interval)
 
 
 func _rail(a: Vector3, b: Vector3) -> void:

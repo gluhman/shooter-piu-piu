@@ -298,7 +298,7 @@ func _build_camps() -> void:
 		for side in [-1.0, 1.0]:
 			_dry_stone_wall(center + front * side * 5.7 + back * 1.6, 5.8, 1.2, facing + 90.0)
 			if _visuals:
-				_add_camp_post(center + front * side * 4.8 - back * 2.7, CAMP_COLORS[index])
+				_add_camp_post(center + front * side * 4.8 - back * 2.7, CAMP_COLORS[index], index + 1)
 		if _visuals:
 			_set_dressing(_crate_scene, center + back * 4.35 + front * 3.0, facing)
 			_set_dressing(_barrel_scene, center + back * 4.25 - front * 3.9, facing + 45.0)
@@ -319,7 +319,7 @@ func _set_dressing(scene: PackedScene, point: Vector2, yaw: float) -> void:
 	_world.add_child(prop)
 
 
-func _add_camp_post(point: Vector2, cloth: Color) -> void:
+func _add_camp_post(point: Vector2, cloth: Color, camp_number: int) -> void:
 	var trim := StandardMaterial3D.new()
 	trim.albedo_color = cloth
 	trim.roughness = 0.92
@@ -330,6 +330,17 @@ func _add_camp_post(point: Vector2, cloth: Color) -> void:
 	_visual_box(post, Vector3(0, 1.4, 0), Vector3(0.15, 2.8, 0.15), _wood)
 	_visual_box(post, Vector3(0.26, 2.67, 0), Vector3(0.64, 0.095, 0.09), _wood)
 	_visual_box(post, Vector3(0.34, 2.32, 0), Vector3(0.55, 0.67, 0.03), trim)
+	for side in [-1.0, 1.0]:
+		var number := Label3D.new()
+		number.text = "%02d" % camp_number
+		number.font_size = 64
+		number.pixel_size = 0.0038
+		number.modulate = Color("#f7edd1")
+		number.outline_modulate = Color("#30251b")
+		number.outline_size = 3
+		number.position = Vector3(0.34, 2.32, side * 0.019)
+		number.rotation.y = PI if side < 0.0 else 0.0
+		post.add_child(number)
 
 
 func _scatter_forest() -> void:

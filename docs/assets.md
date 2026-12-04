@@ -70,6 +70,9 @@ godot --headless --path . --script res://addons/gut/gut_cmdln.gd -gdir=res://tes
 
 ## Наборы и инструменты для карт
 
+Шестерни у северной турбины в Breakwater 9 взяты из набора OpenGame. [Источник и лицензия Apache 2.0](../game/maps/breakwater/art/CREDITS.md#turbine-hall-and-freight-yards).
+Сварочная тележка и переносной генератор для НПЗ найдены через каталог OpenGame. [Источники моделей и лицензия CC0](../game/maps/refinery/CREDITS.md).
+
 | Пакет | Применение в Shooter |
 | --- | --- |
 | GDT Terrain Generator и Poly Haven | Модули GDT 1.1.0 используются в рельефе «Лесного хребта», «Форпоста» и за обзорными окнами «Станции». «Форпост» и «Станция» используют HDRI, PBR-материалы и модели Poly Haven с текстурами 2K. [Ресурсы «Форпоста»](../game/maps/farpost/CREDITS.md), [ресурсы «Станции»](../game/maps/station/CREDITS.md). |

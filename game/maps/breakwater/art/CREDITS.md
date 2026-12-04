@@ -33,3 +33,5 @@ The crane, crates, and barriers were simplified for real-time rendering. The tur
 - [Freight Station](https://polyhaven.com/a/freight_station) supplies the HDR sky.
 
 The turbine assemblies and corrugated shipping-container kit were modeled for Breakwater 9. Their weathered paint uses the processed PBR maps listed above.
+
+- [Meshing Involute Gear Mechanism](https://github.com/nexu-io/opengame/tree/096d1ec71368232f56cd7efe906f6c1a15830577/templates/game-kits/props) by OpenMotion / OpenGame, [Apache License 2.0](models/LICENSE-OpenGame.txt). The original GLB is stored as `models/turbine_service_gears.glb`. The turbine hall scene adjusts the model’s scale, orientation, and materials to match the equipment.

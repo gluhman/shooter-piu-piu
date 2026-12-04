@@ -7,6 +7,9 @@ const SHOT_LIFETIME := 0.85
 const REFRESH_INTERVAL := 1.0 / 30.0
 const MAP_INSET := 7.0
 const SHOT_COLOR := Color("#ff7d72")
+const MAP_LABEL_FONT_SIZE := 10
+const MAP_LABEL_BACKGROUND := Color("#0d1b24")
+const LANDMARK_COLOR := Color("#ffdb93")
 
 var objective_markers: Array[Dictionary] = []
 
@@ -17,6 +20,8 @@ var _player: Node3D
 var _outline: Array[PackedVector2Array] = []
 var _shots: Dictionary[int, Vector4] = {}
 var _station_floors: Array[Array] = []
+var _station_stairs: Array[Dictionary] = []
+var _landmarks: Array[Dictionary] = []
 var _floor := 0
 var _width := 70.0
 var _refresh_left := 0.0
@@ -47,10 +52,17 @@ func set_layout(map: Node3D, width: float, bounds: Rect2 = Rect2()) -> void:
 	_outline = map.minimap_outline(bounds)
 	_floor = 0
 	_station_floors.clear()
-	if map.has_node("Station"):
+	_station_stairs.clear()
+	_landmarks.clear()
+	var station := map.get_node_or_null("Station")
+	if station != null:
 		_station_floors.append(_outline.duplicate())
 		for deck in [1, 2]:
 			_station_floors.append(map.minimap_outline(bounds, deck * STATION.DECK_HEIGHT))
+		_station_stairs.assign(station.get_meta(&"minimap_stairs", []))
+	var refinery := map.get_node_or_null("Refinery")
+	if refinery != null:
+		_landmarks.assign(refinery.get_meta(&"minimap_landmarks", []))
 	clear_shots()
 	_layout.queue_redraw()
 
@@ -117,10 +129,43 @@ func _draw_layout() -> void:
 		_layout.draw_colored_polygon(points, Color("#496371"))
 		points.append(points[0])
 		_layout.draw_polyline(points, Color("#7995a3"), 0.8, true)
+	for landmark in _landmarks:
+		_draw_landmark(landmark.at, landmark.label)
+	for stair in _station_stairs:
+		var landing: Vector3 = stair.at
+		if _deck_at(landing.y) == _floor:
+			_draw_stair(landing, stair.target_floor)
 	if not _station_floors.is_empty():
 		_layout.draw_string(ThemeDB.fallback_font, Vector2(5, 14), "ПАЛУБА %02d" % _floor,
 			HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, UI.ACCENT)
 	_layout.draw_rect(Rect2(Vector2.ZERO, _layout.size), UI.LINE, false)
+
+
+func _draw_landmark(at: Vector3, caption: String) -> void:
+	var point := _project(Vector2(at.x, at.z)).round()
+	var font := ThemeDB.fallback_font
+	var text_width := ceilf(font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, MAP_LABEL_FONT_SIZE).x)
+	var label_size := Vector2(text_width + 6.0, 14.0)
+	var label_at := point + Vector2(5.0, -7.0)
+	if label_at.x + label_size.x > _layout.size.x - 2.0:
+		label_at.x = point.x - label_size.x - 5.0
+	_layout.draw_circle(point, 2.5, LANDMARK_COLOR, true, -1.0, true)
+	_layout.draw_rect(Rect2(label_at, label_size), MAP_LABEL_BACKGROUND)
+	_layout.draw_string(font, label_at + Vector2(3.0, 10.0), caption,
+		HORIZONTAL_ALIGNMENT_LEFT, -1.0, MAP_LABEL_FONT_SIZE, LANDMARK_COLOR)
+
+
+func _draw_stair(landing: Vector3, target_floor: int) -> void:
+	var point := _project(Vector2(landing.x, landing.z)).round()
+	_layout.draw_rect(Rect2(point - Vector2(14, 7), Vector2(28, 14)), MAP_LABEL_BACKGROUND)
+	var step_y := -1.0 if target_floor > _floor else 1.0
+	var steps := PackedVector2Array()
+	for offset in [Vector2(-11, -4), Vector2(-8, -4), Vector2(-8, -1), Vector2(-5, -1),
+			Vector2(-5, 2), Vector2(-2, 2)]:
+		steps.append(point + Vector2(offset.x, offset.y * step_y))
+	_layout.draw_polyline(steps, UI.ACCENT, 1.3, true)
+	_layout.draw_string(ThemeDB.fallback_font, point + Vector2(1.0, 3.0), "%02d" % target_floor,
+		HORIZONTAL_ALIGNMENT_LEFT, -1.0, MAP_LABEL_FONT_SIZE, UI.ACCENT)
 
 
 func _draw_markers() -> void:

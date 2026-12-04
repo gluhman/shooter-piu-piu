@@ -1,5 +1,8 @@
 # Ресурсы НПЗ
 
+- [Portable Welding Cart](https://polyhaven.com/a/portable_welding_cart) автора Georgii Gorbunov и [Portable Generator](https://polyhaven.com/a/portable_generator) автора James Ray Cock. Модели найдены через каталог OpenGame. Исходные glTF с текстурами 1K упакованы в GLB. Для каждой модели используется простой коллайдер. [Лицензия CC0](https://polyhaven.com/license).
+- Искры из настенного блока у сварочной тележки собраны на частицах Godot. Градиент от светло-жёлтого к прозрачному оранжевому и падение искр основаны на [примере OpenGame VfxKit](https://github.com/nexu-io/opengame/blob/096d1ec71368232f56cd7efe906f6c1a15830577/templates/game-kits/vendor/VfxKit.js).
+
 - [GDT Terrain Generator 1.1.0](https://godotengine.org/asset-library/asset/5160). Для склона, уступов и дальних холмов используются модули карты высот и сетки. [Лицензия MIT](../forest_ridge/art/gdt/LICENSE).
 - [Hilltop Construction](https://polyhaven.com/a/hilltop_construction) автора Greg Zaal. Панорама 4K используется для дневного неба и освещения. [Лицензия CC0](https://polyhaven.com/license).
 - [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001), [Container Side](https://polyhaven.com/a/container_side), [Metal Plate](https://polyhaven.com/a/metal_plate) и [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate). Бетон и сталь используют карты 4K для цвета, нормалей и ARM. Грузовые контейнеры используют сборку и материалы «Контейнерного двора».

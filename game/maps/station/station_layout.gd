@@ -16,6 +16,7 @@ var _inner: float
 var _ramp_x: float
 var _ramp_width: float
 var _visuals := DisplayServer.get_name() != "headless"
+var _minimap_stairs: Array[Dictionary] = []
 
 
 func _init(map_builder: Node3D) -> void:
@@ -37,6 +38,7 @@ func build(width: float) -> Array[Transform3D]:
 	for base in [0.0, DECK_HEIGHT]:
 		_build_stairs(-1.0, base)
 		_build_stairs(1.0, base)
+	_root.set_meta(&"minimap_stairs", _minimap_stairs)
 	_build_rooms()
 	_build_cover()
 	if _visuals:
@@ -75,6 +77,9 @@ func _build_gallery(height: float) -> void:
 func _build_stairs(side: float, base: float) -> void:
 	var low := Vector3(side * _ramp_x, base, side * _inner)
 	var high := Vector3(side * _ramp_x, base + DECK_HEIGHT, -side * _inner)
+	var lower_deck := roundi(base / DECK_HEIGHT)
+	_minimap_stairs.append({&"at": low, &"target_floor": lower_deck + 1})
+	_minimap_stairs.append({&"at": high, &"target_floor": lower_deck})
 	var body := StaticBody3D.new()
 	body.name = "AccessStairs"
 	body.set_meta(&"impact_surface", "metal")

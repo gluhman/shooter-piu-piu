@@ -62,8 +62,10 @@ func relay(size: Vector3) -> Node3D:
 	_box(building, Vector3(0, 1.18, front + 0.132), Vector3(1.02, 2.03, 0.04), _olive)
 	_box(building, Vector3(0.38, 1.05, front + 0.17), Vector3(0.12, 0.038, 0.06), _steel)
 	_box(building, Vector3(0, 2.48, front + 0.095), Vector3(1.52, 0.32, 0.14), _steel)
-	_label(building, "FARPOST  /  09", Vector3(0, 2.48, front + 0.172), 0.132, Color("#e4d6b5"))
-	_label(building, "RELAY", Vector3(0, 1.74, front + 0.155), 0.095, Color("#f1dfb7"))
+	_label(building, "ФОРПОСТ 09", Vector3(0, 2.48, front + 0.172), 0.132, Color("#e4d6b5"))
+	_label(building, "РЕТРАНСЛЯТОР", Vector3(0, 1.74, front + 0.155), 0.095, Color("#f1dfb7"))
+	_box(building, Vector3(0, 1.90, -front - 0.04), Vector3(1.64, 0.31, 0.08), _steel)
+	_label(building, "РЕТРАНСЛЯТОР", Vector3(0, 1.90, -front - 0.087), 0.128, Color("#f1dfb7")).rotation.y = PI
 	var canopy := _box(building, Vector3(0, 2.10, front + 0.24), Vector3(1.54, 0.08, 0.57), _roof)
 	canopy.rotation.x = 0.11
 	_box(building, Vector3(size.x * 0.22, height + 0.41, -size.z * 0.25), Vector3(0.72, 0.54, 0.62), _olive)
@@ -93,7 +95,7 @@ func dress_landscape(occupied: Array[Rect2]) -> void:
 		_root.add_child(stump)
 	for side in [-1.0, 1.0]:
 		_waymarker(_terrain.position_at(Vector2(side * _half * 0.68, side * _half * 0.11)),
-			"WEST DRAIN" if side < 0.0 else "EAST DRAIN", 0.18 * side)
+			"ЗАПАДНЫЙ СТОК" if side < 0.0 else "ВОСТОЧНЫЙ СТОК", 0.18 * side)
 
 
 func fitted_model(path: String, size: Vector3, mesh_name := StringName()) -> Node3D:
@@ -287,8 +289,9 @@ func _waymarker(at: Vector3, caption: String, yaw: float) -> void:
 	marker.rotation.y = yaw
 	_root.add_child(marker)
 	_box(marker, Vector3.UP * 0.64, Vector3(0.075, 1.38, 0.087), _steel)
-	_box(marker, Vector3.UP * 1.19, Vector3(0.88, 0.26, 0.072), _orange)
-	_label(marker, caption, Vector3(0, 1.19, 0.038), 0.097, Color("#242721"))
+	_box(marker, Vector3.UP * 1.19, Vector3(1.20, 0.27, 0.072), _orange)
+	_label(marker, caption, Vector3(0, 1.19, 0.04), 0.098, Color("#242721"))
+	_label(marker, caption, Vector3(0, 1.19, -0.04), 0.098, Color("#242721")).rotation.y = PI
 
 
 func _mast(parent: Node3D, base: Vector3, height: float) -> void:
@@ -358,7 +361,7 @@ func _paint(tint: Color, metal: float) -> StandardMaterial3D:
 	return material
 
 
-func _label(parent: Node3D, caption: String, at: Vector3, character_height: float, tint: Color) -> void:
+func _label(parent: Node3D, caption: String, at: Vector3, character_height: float, tint: Color) -> Label3D:
 	var label := Label3D.new()
 	label.text = caption
 	label.font_size = 64
@@ -368,6 +371,7 @@ func _label(parent: Node3D, caption: String, at: Vector3, character_height: floa
 	label.shaded = true
 	label.position = at
 	parent.add_child(label)
+	return label
 
 
 func _box(parent: Node3D, at: Vector3, size: Vector3, material: StandardMaterial3D) -> MeshInstance3D:

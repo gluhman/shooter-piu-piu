@@ -2,8 +2,8 @@ extends Node
 
 const PORT := 7777
 const CHANNEL_COUNT := 4
-# Map IDs on the wire require both builds to have the same map catalog.
-const PROTOCOL_VERSION := 19
+# Peers must use the same arena layouts and collision geometry.
+const PROTOCOL_VERSION := 23
 const MAP_LOADING_TIMEOUT_MS := 90000
 const Balance := preload("res://game/combat/combat_balance.gd")
 const MAX_PLAYERS: int = Balance.MATCH.max_players_total

@@ -20,6 +20,17 @@ func run() -> void:
 	for frame in 4:
 		await physics_frame
 	var space := actor.get_world_3d().direct_space_state
+	var refinery := arena.get_node("Map/Refinery")
+	for prop_name in ["welding_cart", "generator"]:
+		var equipment := refinery.get_node_or_null(prop_name) as StaticBody3D
+		check(is_instance_valid(equipment), prop_name + " has a world collider")
+		if not is_instance_valid(equipment):
+			continue
+		var at := equipment.global_position
+		for mask in [BALANCE.WORLD_MASK, BALANCE.SHOT_WORLD_MASK]:
+			var ray := PhysicsRayQueryParameters3D.create(at + Vector3.RIGHT * 1.5, at, mask)
+			check(space.intersect_ray(ray).get("collider") == equipment,
+				"%s blocks queries on mask %d" % [prop_name, mask])
 	var gap := PhysicsRayQueryParameters3D.create(Vector3(13.1, 3.84, 1.6), Vector3(13.1, 3.84, 3), BALANCE.SHOT_WORLD_MASK)
 	var bar := PhysicsRayQueryParameters3D.create(Vector3(13.1, 3.99, 1.6), Vector3(13.1, 3.99, 3), BALANCE.SHOT_WORLD_MASK)
 	check(space.intersect_ray(gap).is_empty(), "shot ray passes through open rail bay")

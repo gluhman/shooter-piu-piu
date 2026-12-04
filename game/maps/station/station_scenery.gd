@@ -8,7 +8,7 @@ const TERRAIN_MESH := preload("../forest_ridge/art/gdt/terrain_mesh_builder.gd")
 const HORIZON_SHADER := preload("station_horizon.gdshader")
 const AMBER := Color("#ffd49a")
 const ICE := Color("#a9e8ff")
-const ROOM_NAMES := ["CARGO CONTROL", "POWER SYSTEMS", "OBSERVATION LAB"]
+const ROOM_NAMES := ["ГРУЗОВОЙ ОТСЕК", "ЭНЕРГОБЛОК", "ЛАБОРАТОРИЯ"]
 const ROOM_TINTS := [Color("#ffab58"), Color("#6cd7ff"), Color("#ff668f")]
 const MODEL_PARTS := {
 	"power": ["power_box_01", ""],
@@ -107,6 +107,15 @@ func stairs(low: Vector3, high: Vector3, width: float, count: int, collision: St
 				Vector3(width * 0.64, 0.027, 0.023), _warm_light, Basis.IDENTITY, collision)
 	var basis := Basis.looking_at(high - low)
 	_box(low.lerp(high, 0.5) - basis.y * 0.15, Vector3(width - 0.17, 0.19, low.distance_to(high)), _dark, basis, collision)
+	if _visuals:
+		var lower_deck := roundi(low.y / _rise)
+		var upper_deck := lower_deck + 1
+		var floor_basis := Basis(Vector3.RIGHT, -PI * 0.5)
+		var reverse := Basis(Vector3.UP, PI) * floor_basis
+		_label("ВВЕРХ  %02d" % upper_deck, low + Vector3(0, 0.024, -direction * 0.84),
+			reverse if direction > 0.0 else floor_basis, 0.16, ROOM_TINTS[upper_deck])
+		_label("ВНИЗ  %02d" % lower_deck, high + Vector3(0, 0.024, direction * 0.84),
+			floor_basis if direction > 0.0 else reverse, 0.16, ROOM_TINTS[lower_deck])
 
 
 func railing(start: Vector3, finish: Vector3, collision: StaticBody3D) -> void:
@@ -172,11 +181,11 @@ func _wall_bay(rotation: Basis, x: float, base: float, height: float, window: bo
 
 
 func _wall_sign(rotation: Basis, base: float, deck: int) -> void:
-	var names := ["TRANSIT HALL", "SERVICE GALLERY", "OBSERVATION"]
+	var names := ["ГРУЗОВАЯ", "ТЕХНИЧЕСКАЯ", "НАБЛЮДЕНИЕ"]
 	var label_point := rotation * Vector3(0, base + 2.64, -_half + 0.31)
-	_box(label_point - rotation.z * 0.045, Vector3(3.24, 0.43, 0.15), _rubber, rotation)
+	_box(label_point - rotation.z * 0.045, Vector3(4.10, 0.51, 0.15), _rubber, rotation)
 	_label("%02d  /  %s" % [deck, names[deck]], label_point + rotation.z * 0.04, rotation,
-		0.176, Color("#dbebee") if deck == 2 else Color("#ffe0a6"))
+		0.176, ROOM_TINTS[deck])
 
 
 func _roof_structure() -> void:
@@ -219,7 +228,10 @@ func _machinery_and_signs(ramp_x: float, ramp_width: float) -> void:
 				var door_z: float = end * (_half - 0.28)
 				var sign_basis := Basis(Vector3.UP, PI if end > 0.0 else 0.0)
 				var at := Vector3(center_x, y + 2.02, door_z)
-				_label("A  •  PORT" if side < 0.0 else "B  •  STARBOARD", at, sign_basis, 0.13, ICE)
+				var section := "A" if side < 0.0 else "B"
+				_box(at - sign_basis.z * 0.043, Vector3(1.74, 0.29, 0.08), _rubber, sign_basis)
+				_label("%s  /  ПАЛУБА %02d" % [section, deck], at + sign_basis.z * 0.012, sign_basis,
+					0.13, ROOM_TINTS[deck])
 				_box(Vector3(side * ramp_x, y + 0.013, end * (_inner + 0.48)),
 					Vector3(ramp_width + 0.34, 0.018, 0.10), _amber)
 		for z_side in [-1.0, 1.0]:
@@ -235,7 +247,8 @@ func _machinery_and_signs(ramp_x: float, ramp_width: float) -> void:
 				_beam(top + Vector3(side * 0.94, -1.05, 0), top, 0.20, _edge)
 		var edge_z: float = _inner * side * 0.65
 		_box(Vector3(0.0, 0.013, edge_z), Vector3(_inner * 0.72, 0.018, 0.13), _amber)
-		_label("KEEP CLEAR", Vector3(0, 0.018, edge_z * 0.9), Basis(Vector3.RIGHT, -PI * 0.5),
+		var floor_facing := Basis(Vector3.UP, PI if side < 0.0 else 0.0) * Basis(Vector3.RIGHT, -PI * 0.5)
+		_label("НЕ ЗАГОРАЖИВАТЬ", Vector3(0, 0.018, edge_z * 0.9), floor_facing,
 			0.23, Color("#acb8bb"))
 
 
@@ -291,7 +304,7 @@ func _core(center: Vector3, collision: StaticBody3D) -> void:
 		for slot in 11:
 			_box(basis * Vector3(-0.72 + slot * 0.144, 0.62, 1.28), Vector3(0.068, 0.29, 0.037), _cream, basis, collision)
 		if _visuals:
-			_label("TRANSFER", basis * Vector3(0, 0.84, 1.283), basis, 0.105, ICE)
+			_label("ТРАНСФЕР", basis * Vector3(0, 0.84, 1.283), basis, 0.105, ICE)
 
 
 func room(deck: int, side: float, corridor: float, room_x: float, room_end: float, door: float, door_half: float) -> void:
@@ -301,8 +314,10 @@ func room(deck: int, side: float, corridor: float, room_x: float, room_end: floa
 	var emitter := _room_lamps[deck]
 	var sign_basis := Basis(Vector3.UP, -side * PI * 0.5)
 	var face := Vector3(x, height, 0)
-	_box(face + Vector3.UP * 2.62, Vector3(0.09, 0.38, minf(2.70, room_end * 0.54)), _rubber)
-	_label(ROOM_NAMES[deck], face + Vector3(-side * 0.057, 2.62, 0), sign_basis, 0.137, tint)
+	var sign_width := minf(2.90, room_end * 0.54)
+	_box(face + Vector3.UP * 2.62, Vector3(0.09, 0.38, sign_width), _rubber)
+	_label(ROOM_NAMES[deck], face + Vector3(-side * 0.057, 2.62, 0), sign_basis,
+		minf(0.137, sign_width * 0.075), tint)
 	_box(Vector3(room_x, height + 3.26, 0), Vector3(minf(absf(room_x - x) * 1.25, 3.2), 0.13, room_end * 1.60), _edge)
 	_box(Vector3(room_x, height + 3.163, 0), Vector3(0.40, 0.035, room_end * 1.28), emitter)
 	_spot(Vector3(room_x, height + 3.03, 0), Vector3(0, -1, 0.22), tint, 10100.0, 8.2, 63.0)
